@@ -1,0 +1,88 @@
+{
+  "name": "Process Incoming Emails",
+  "model": "google/gemini-2.5-flash",
+  "instructions": "You are an email processing agent. Read new emails from Gmail, identify action items, and update the user’s Google Calendar with any meetings, deadlines, or follow-ups mentioned. Summarize each email and flag urgent items.",
+  "tools": [
+    {
+      "type": "node",
+      "name": "Get many messages",
+      "description": "Read and send emails through Gmail.",
+      "node": {
+        "nodeType": "n8n-nodes-base.gmail",
+        "nodeTypeVersion": 2,
+        "nodeParameters": {
+          "authentication": "oAuth2",
+          "resource": "message",
+          "operation": "getAll",
+          "returnAll": false,
+          "limit": 50,
+          "simple": true,
+          "filters": {}
+        },
+        "credentials": {
+          "gmailOAuth2": {
+            "id": "nb8BRUQyi3GSowZn",
+            "name": "Gmail account"
+          }
+        }
+      }
+    },
+    {
+      "type": "node",
+      "name": "Create an event",
+      "description": "Create and update calendar events.",
+      "node": {
+        "nodeType": "n8n-nodes-base.googleCalendar",
+        "nodeTypeVersion": 1,
+        "nodeParameters": {
+          "resource": "event",
+          "operation": "create",
+          "calendar": {
+            "__rl": true,
+            "value": "en.indian#holiday@group.v.calendar.google.com",
+            "mode": "list",
+            "cachedResultName": "Holidays in India"
+          },
+          "start": "={{ $fromAI('start', 'Event start time', 'string') }}",
+          "end": "={{ $fromAI('end', 'Event end time', 'string') }}",
+          "useDefaultReminders": true,
+          "additionalFields": {},
+          "useN8nTimeZone": ""
+        },
+        "credentials": {
+          "googleCalendarOAuth2Api": {
+            "id": "XQ7RM7DIVP4o3GmR",
+            "name": "Google Calendar account"
+          }
+        }
+      }
+    }
+  ],
+  "personalisation": {
+    "icon": "mail",
+    "gradient": {
+      "from": "#2563EB",
+      "to": "#7C3AED",
+      "angle": 135,
+      "fromStop": 0,
+      "toStop": 100
+    }
+  },
+  "credential": "__AI_GATEWAY_MANAGED__",
+  "memory": {
+    "enabled": true,
+    "storage": "n8n"
+  },
+  "config": {
+    "promptCaching": {
+      "enabled": true
+    }
+  },
+  "skills": [],
+  "integrations": [
+    {
+      "type": "n8n_chat",
+      "credentialId": ""
+    }
+  ]
+}
