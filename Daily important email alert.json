@@ -1,0 +1,271 @@
+{
+  "name": "Daily important email alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "3cfc22b1-4a1d-46cf-babe-8ae8c185fc80",
+      "name": "Every day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {
+          "readStatus": "unread",
+          "receivedAfter": "={{ $now.minus({ days: 1 }).toISO() }}"
+        }
+      },
+      "id": "966e85c3-ebde-466d-a6ee-2756f4fac3e0",
+      "name": "Get recent emails",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        128
+      ],
+      "webhookId": "15c37858-bb61-4f88-b2cf-ff950185acd3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nb8BRUQyi3GSowZn",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "=From: {{ $json.From }}\nSubject: {{ $json.Subject }}\nSnippet: {{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "important",
+              "description": "Needs the reader's attention soon: personal or work messages from real people, deadlines, bills, security alerts, meetings, orders needing action, interviews."
+            },
+            {
+              "category": "not_important",
+              "description": "Newsletters, promotions, marketing, social media notifications, automated receipts with no action needed."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other"
+        }
+      },
+      "id": "bbecb511-9320-4794-add7-c29f518c39cc",
+      "name": "Classify importance",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-6.2-sol"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "0b8cef0c-d106-4f95-9628-1a626bdaa05a",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        384
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "l1",
+              "name": "line",
+              "type": "string",
+              "value": "=<b>{{ $json.Subject }}</b> — {{ $json.From }}<br>{{ $json.snippet }}<br>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec96c1ee-a242-4215-bfb1-8b8484a2a89d",
+      "name": "Format line",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "line"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "90411768-96e0-4e0f-9e65-84757cf55dee",
+      "name": "Combine into one digest",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "tatairudra39@gmail.com",
+        "subject": "=Important emails: {{ $json.line.length }} need your attention",
+        "message": "={{ $json.line.join(\"<br>\") }}",
+        "options": {}
+      },
+      "id": "5da7c151-b9f0-4287-a68a-2c65e183dcf8",
+      "name": "Email me the digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        128
+      ],
+      "webhookId": "237a6e21-74f5-4565-9bb8-0ff03f54a20a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nb8BRUQyi3GSowZn",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Every day": [
+      {
+        "json": {
+          "timestamp": "2026-12-31T21:00:34.937+05:30",
+          "Readable date": "December 31st 2026, 9:00:34 pm",
+          "Readable time": "9:00:34 pm",
+          "Day of week": "Thursday",
+          "Year": "2026",
+          "Month": "December",
+          "Day of month": "31",
+          "Hour": "21",
+          "Minute": "00",
+          "Second": "34",
+          "Timezone": "Asia/Calcutta (UTC+05:30)"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Every day": {
+      "main": [
+        [
+          {
+            "node": "Get recent emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent emails": {
+      "main": [
+        [
+          {
+            "node": "Classify importance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify importance": {
+      "main": [
+        [
+          {
+            "node": "Format line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify importance",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format line": {
+      "main": [
+        [
+          {
+            "node": "Combine into one digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine into one digest": {
+      "main": [
+        [
+          {
+            "node": "Email me the digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "35d8ed78-1f2b-49af-b7c6-81dee2525a6c",
+  "meta": {
+    "instanceId": "e9f89f6a69454c8b7e29a8d1365d8ba7b3d14fc0f5516b885feaf8c45cb819b5"
+  },
+  "nodeGroups": [],
+  "id": "Csa1aiFX9mh06v8y",
+  "tags": []
+}
